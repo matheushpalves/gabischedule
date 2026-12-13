@@ -1,5 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { DEFAULT_THEME, THEMES, isThemeId, themeCssVars, themeIcons, type Settings, type Theme, type ThemeId } from '@gabi/shared';
+import {
+  DEFAULT_ICON,
+  DEFAULT_THEME,
+  THEMES,
+  appIcons,
+  isIconId,
+  isThemeId,
+  themeCssVars,
+  type IconId,
+  type Settings,
+  type Theme,
+  type ThemeId,
+} from '@gabi/shared';
 import { api, put } from './api';
 
 /** Chave do cache local. O script em index.html lê a mesma chave para pintar o tema antes do React carregar. */
@@ -7,6 +19,7 @@ const STORAGE_KEY = 'gabi:theme';
 
 interface CachedTheme {
   id: ThemeId;
+  icon: IconId;
   vars: Record<string, string>;
   themeColor: string;
   appleIcon: string;
@@ -27,69 +40,73 @@ function setLink(rel: string, href: string) {
   el.href = href;
 }
 
-/** Aplica o tema na página: variáveis CSS, cor da barra do navegador, favicon e ícone da Tela de Início (iOS). */
-export function applyTheme(theme: Theme) {
+/** Aplica tema e ícone na página: variáveis CSS, cor da barra do navegador, favicon e ícone da Tela de Início (iOS). */
+export function applyTheme(theme: Theme, icon: IconId) {
   const root = document.documentElement;
   const vars = themeCssVars(theme);
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.accent);
-  setLink('icon', faviconDataUrl(theme.colors.accent));
+  const icons = appIcons(icon, theme.id);
+  setLink('icon', icon === 'tema' ? faviconDataUrl(theme.colors.accent) : icons.icon192);
   // O iOS lê este link no momento em que a pessoa toca em "Adicionar à Tela de Início".
-  setLink('apple-touch-icon', themeIcons(theme.id).apple);
-  const cached: CachedTheme = { id: theme.id, vars, themeColor: theme.colors.accent, appleIcon: themeIcons(theme.id).apple };
+  setLink('apple-touch-icon', icons.apple);
+  const cached: CachedTheme = { id: theme.id, icon, vars, themeColor: theme.colors.accent, appleIcon: icons.apple };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cached));
   } catch {
-    /* armazenamento indisponível: o tema vem do servidor na próxima abertura */
+    /* armazenamento indisponível: vem do servidor na próxima abertura */
   }
 }
 
-function cachedThemeId(): ThemeId {
+function cached(): { theme: ThemeId; icon: IconId } {
   try {
-    const id = (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as CachedTheme | null)?.id;
-    return isThemeId(id) ? id : DEFAULT_THEME;
+    const c = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<CachedTheme> | null;
+    return { theme: isThemeId(c?.id) ? c.id : DEFAULT_THEME, icon: isIconId(c?.icon) ? c.icon : DEFAULT_ICON };
   } catch {
-    return DEFAULT_THEME;
+    return { theme: DEFAULT_THEME, icon: DEFAULT_ICON };
   }
 }
 
 interface ThemeContextValue {
   theme: Theme;
-  /** Troca o tema na hora e salva no servidor (vale para todos os aparelhos). */
-  setTheme: (id: ThemeId) => Promise<void>;
+  icon: IconId;
+  /** Troca o tema e/ou o ícone na hora e salva no servidor (vale para todos os aparelhos). */
+  update: (patch: Partial<Settings>) => Promise<void>;
 }
 
-const ThemeContext = createContext<ThemeContextValue>({ theme: THEMES[DEFAULT_THEME], setTheme: async () => {} });
+const ThemeContext = createContext<ThemeContextValue>({ theme: THEMES[DEFAULT_THEME], icon: DEFAULT_ICON, update: async () => {} });
 
-/** Dentro da área logada: busca o tema salvo no servidor e o mantém aplicado. */
+/** Dentro da área logada: busca as escolhas salvas no servidor e as mantém aplicadas. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [id, setId] = useState<ThemeId>(cachedThemeId);
+  const [settings, setSettings] = useState<Settings>(cached);
 
   useEffect(() => {
-    applyTheme(THEMES[id]);
-  }, [id]);
+    applyTheme(THEMES[settings.theme], settings.icon);
+  }, [settings]);
 
   useEffect(() => {
-    api<Settings>('/settings').then(
-      (s) => setId(s.theme),
-      () => {
-        /* offline: mantém o tema do cache */
-      },
-    );
+    api<Settings>('/settings').then(setSettings, () => {
+      /* offline: mantém o que está em cache */
+    });
   }, []);
 
-  const setTheme = useCallback(async (next: ThemeId) => {
-    const previous = id;
-    setId(next);
-    try {
-      await put('/settings', { theme: next });
-    } catch (err) {
-      setId(previous);
-      throw err;
-    }
-  }, [id]);
+  const update = useCallback(
+    async (patch: Partial<Settings>) => {
+      const previous = settings;
+      setSettings({ ...settings, ...patch });
+      try {
+        setSettings(await put<Settings>('/settings', patch));
+      } catch (err) {
+        setSettings(previous);
+        throw err;
+      }
+    },
+    [settings],
+  );
 
-  return <ThemeContext.Provider value={{ theme: THEMES[id], setTheme }}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={{ theme: THEMES[settings.theme], icon: settings.icon, update }}>{children}</ThemeContext.Provider>
+  );
 }
 
 export function useTheme() {

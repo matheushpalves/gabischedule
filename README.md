@@ -85,7 +85,7 @@ Outros comandos (na raiz):
 | `/api/events?from=&to=` (repetições expandidas) · `/api/events/:id` | GET, POST, PATCH, DELETE |
 | `/api/reminders[/:id]` · `/api/reminders/:id/done` | GET, POST, PATCH, DELETE · POST |
 | `/api/reminder-completions[/:id]` | GET, DELETE (desfazer) |
-| `/api/settings` | GET, PUT (tema) |
+| `/api/settings` | GET, PUT (tema e/ou ícone) |
 | `/api/manifest.webmanifest` | GET (público: manifest do PWA conforme o tema) |
 | `/api/push/config` · `/subscribe` · `/unsubscribe` · `/test` | GET · POST · POST · POST |
 | `/api/boards[/:id]` | GET, POST, PUT, DELETE |
@@ -101,6 +101,7 @@ Em **Ajustes → Aparência** dá para escolher entre 5 temas: Rosa (original), 
 
 - As cores de cada tema ficam em `shared/src/themes.ts` e viram variáveis CSS (`--accent`, `--ink`, `--tag-rosa-bg`...). O teste `api/test/themes.test.ts` garante contraste AA em todos os textos de todos os temas.
 - O manifest do PWA é gerado pela API (`/api/manifest.webmanifest`, rota pública) com o ícone e as cores do tema escolhido. Os ícones de cada tema ficam em `web/public/icons/` (`npm run icons -w web` regera).
+- **Ícone do app** (Ajustes → Ícone do app): liso na cor do tema, ou com **textura de giz** em 6 cores (terracota, cereja, rosé, malva, musgo, marrom), feitos a partir da arte da Gabi (`web/scripts/assets/giz-base.jpg`) por `python3 web/scripts/gen-chalk-icons.py`. Ficam fora do cache offline (são grandes); o sistema baixa só o escolhido.
 - Ícone do app instalado: no Android e no computador ele se atualiza sozinho (em até ~1 dia). No iPhone, o ícone da Tela de Início é fixado quando o app é adicionado; para trocar, é preciso remover e adicionar de novo pelo Safari.
 
 ## Lembretes e notificações

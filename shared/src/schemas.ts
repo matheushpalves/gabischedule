@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { THEME_IDS } from './themes';
+import { ICON_IDS, THEME_IDS } from './themes';
 
 /* ---------- Primitivos ---------- */
 
@@ -270,5 +270,8 @@ export interface FinanceSummary {
 
 export const settingsSchema = z.object({
   theme: z.enum(THEME_IDS),
+  icon: z.enum(ICON_IDS),
 });
 export type Settings = z.infer<typeof settingsSchema>;
+/** Atualização parcial: pode mandar só o tema, só o ícone ou os dois. */
+export const settingsPatchSchema = settingsSchema.partial().refine((s) => s.theme || s.icon, 'Nada para salvar');

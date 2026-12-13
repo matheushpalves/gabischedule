@@ -1,30 +1,72 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { THEMES, THEME_IDS, type ThemeId } from '@gabi/shared';
+import { CHALK_ICONS, THEMES, THEME_IDS, appIcons, type IconId, type ThemeId } from '@gabi/shared';
 import { errorMessage } from '../lib/api';
 import { isIOS, isStandalone, useInstallPrompt } from '../lib/pwa';
 import { useTheme } from '../lib/theme';
 import { Icon } from '../components/Icon';
 import { toast } from '../components/ui';
 
-/** Explica o que acontece com o ícone do app instalado depois de trocar o tema. */
+/** Explica o que acontece com o ícone do app instalado depois de trocá-lo. */
 function iconNote(): string {
   if (isIOS() && isStandalone())
     return 'No iPhone o ícone da Tela de Início não muda sozinho: apague o Gabi da tela e adicione de novo pelo Safari (Compartilhar → Adicionar à Tela de Início). Seus dados continuam salvos; só vai pedir o código e reativar as notificações.';
-  if (isIOS()) return 'Ao adicionar o Gabi à Tela de Início, o ícone já vem com a cor nova.';
+  if (isIOS()) return 'Ao adicionar o Gabi à Tela de Início, ele já vem com o ícone novo.';
   if (isStandalone()) return 'O ícone do app instalado se atualiza sozinho em até 1 dia (o sistema pode pedir para confirmar).';
-  return 'O ícone da aba já mudou; se instalar o app, ele vem com a cor nova.';
+  return 'O ícone da aba já mudou; se instalar o app, ele vem com o ícone novo.';
+}
+
+/** Escolha do ícone do app: liso na cor do tema ou com textura de giz. */
+function AppIcon() {
+  const { theme, icon, update } = useTheme();
+  const [changed, setChanged] = useState(false);
+  const options: { id: IconId; name: string }[] = [{ id: 'tema', name: 'Cor do tema' }, ...CHALK_ICONS];
+
+  const choose = async (id: IconId) => {
+    if (id === icon) return;
+    try {
+      await update({ icon: id });
+      setChanged(true);
+      toast('Ícone escolhido');
+    } catch (err) {
+      toast(errorMessage(err));
+    }
+  };
+
+  return (
+    <section className="card stack-12">
+      <h2 className="h2">Ícone do app</h2>
+      <p className="muted" style={{ fontSize: 14, marginTop: -4 }}>
+        Liso, na cor do tema, ou com textura de giz.
+      </p>
+      <div className="icon-grid" role="radiogroup" aria-label="Ícone do app">
+        {options.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={o.id === icon} className="icon-option" onClick={() => void choose(o.id)}>
+            <img src={appIcons(o.id, theme.id).icon192} alt="" width={64} height={64} loading="lazy" />
+            <span>{o.name}</span>
+          </button>
+        ))}
+      </div>
+      {changed && (
+        <p className="install" role="status" style={{ fontSize: 14 }}>
+          <Icon name="share" size={20} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+          <span>{iconNote()}</span>
+        </p>
+      )}
+    </section>
+  );
 }
 
 function Appearance() {
-  const { theme, setTheme } = useTheme();
+  const { theme, icon, update } = useTheme();
   const [changed, setChanged] = useState(false);
 
   const choose = async (id: ThemeId) => {
     if (id === theme.id) return;
     try {
-      await setTheme(id);
-      setChanged(true);
+      await update({ theme: id });
+      // O ícone só muda junto se estiver no modo "cor do tema".
+      if (icon === 'tema') setChanged(true);
       toast(`Tema ${THEMES[id].name} aplicado`);
     } catch (err) {
       toast(errorMessage(err));
@@ -93,6 +135,7 @@ export function SettingsPage({ onLogout }: { onLogout: () => void }) {
       </header>
 
       <Appearance />
+      <AppIcon />
 
       <Link to="/notificacoes" className="item" style={{ textDecoration: 'none', color: 'inherit' }}>
         <Icon name="bell" style={{ color: 'var(--accent)' }} />

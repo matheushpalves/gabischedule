@@ -188,12 +188,42 @@ export function themeCssVars(theme: Theme): Record<string, string> {
   return Object.fromEntries(Object.entries(theme.colors).map(([k, v]) => [cssVarName(k), v]));
 }
 
-/** Caminhos dos ícones de cada tema (gerados por `npm run icons -w web`). */
-export function themeIcons(id: ThemeId) {
+/** Caminhos de um conjunto de ícones em /icons (id de tema ou de ícone "giz"). */
+function iconPaths(name: string) {
   return {
-    icon192: `/icons/${id}-192.png`,
-    icon512: `/icons/${id}-512.png`,
-    maskable512: `/icons/${id}-maskable-512.png`,
-    apple: `/icons/${id}-apple-touch-icon.png`,
+    icon192: `/icons/${name}-192.png`,
+    icon512: `/icons/${name}-512.png`,
+    maskable512: `/icons/${name}-maskable-512.png`,
+    apple: `/icons/${name}-apple-touch-icon.png`,
   };
+}
+
+/** Ícones lisos de cada tema (gerados por `npm run icons -w web`). */
+export function themeIcons(id: ThemeId) {
+  return iconPaths(id);
+}
+
+/**
+ * Ícones com textura de giz, feitos a partir da arte da Gabi (web/scripts/gen-chalk-icons.py).
+ * "tema" = ícone liso na cor do tema escolhido.
+ */
+export const CHALK_ICONS = [
+  { id: 'giz-terracota', name: 'Terracota' },
+  { id: 'giz-cereja', name: 'Cereja' },
+  { id: 'giz-rose', name: 'Rosé' },
+  { id: 'giz-malva', name: 'Malva' },
+  { id: 'giz-musgo', name: 'Musgo' },
+  { id: 'giz-marrom', name: 'Marrom' },
+] as const;
+export const ICON_IDS = ['tema', ...CHALK_ICONS.map((i) => i.id)] as ['tema', ...(typeof CHALK_ICONS)[number]['id'][]];
+export type IconId = 'tema' | (typeof CHALK_ICONS)[number]['id'];
+export const DEFAULT_ICON: IconId = 'tema';
+
+export function isIconId(v: unknown): v is IconId {
+  return typeof v === 'string' && (ICON_IDS as readonly string[]).includes(v);
+}
+
+/** Ícones do app para a combinação escolhida (ícone "tema" segue a cor do tema). */
+export function appIcons(icon: IconId, theme: ThemeId) {
+  return icon === 'tema' ? themeIcons(theme) : iconPaths(icon);
 }

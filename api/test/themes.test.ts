@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { THEMES, THEME_IDS, themeCssVars, type ThemeColors } from '@gabi/shared';
+import { ICON_IDS, THEMES, THEME_IDS, appIcons, themeCssVars, type ThemeColors } from '@gabi/shared';
 
 function lum(hex: string): number {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -56,6 +56,15 @@ describe('temas de cor', () => {
     const css = readFileSync(new URL('../../web/src/styles.css', import.meta.url), 'utf8');
     for (const [name, value] of Object.entries(themeCssVars(THEMES.rosa))) {
       expect(css, name).toContain(`${name}: ${value};`);
+    }
+  });
+
+  it('existem os arquivos de ícone de todos os temas e de todos os ícones "giz"', () => {
+    const pub = new URL('../../web/public', import.meta.url).pathname;
+    for (const icon of ICON_IDS) {
+      for (const theme of THEME_IDS) {
+        for (const path of Object.values(appIcons(icon, theme))) expect(existsSync(pub + path), path).toBe(true);
+      }
     }
   });
 });

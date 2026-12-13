@@ -109,8 +109,11 @@ h1, h2, h3, p { margin: 0; }
   min-width: 60px; min-height: 48px; display: flex; flex-direction: column; align-items: center; gap: 4px;
   text-decoration: none; color: var(--ink2); font-size: 12px; font-weight: 700;
 }
-.nav-link.active { color: var(--accent); font-weight: 800; }
-.nav-link:hover { color: var(--accent-dark); }
+.nav-link:hover { color: var(--ink); }
+/* Aba ativa: tom escuro sobre fundo pastel (em vez de ícone colorido forte). */
+.nav-link.active { color: var(--ink); font-weight: 800; }
+.bottom-nav .nav-link svg { box-sizing: content-box; padding: 4px 16px; border-radius: 14px; transition: background 0.2s; }
+.bottom-nav .nav-link.active svg { background: var(--accent-soft); }
 
 /* Menu lateral (tablet/computador) */
 .sidebar { display: none; }
@@ -346,3 +349,12 @@ input.input::-webkit-date-and-time-value { text-align: left; }
 .theme-text strong { font-size: 15px; }
 .theme-check { width: 24px; height: 24px; border-radius: 12px; border: 2px solid var(--line); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; }
 .theme-check.on { background: var(--accent); border-color: var(--accent); }
+
+/* ---------- Ajustes: escolha de ícone ---------- */
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.icon-option {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px; border-radius: 18px;
+  border: 1.5px solid var(--line); background: #fff; font-size: 13px; font-weight: 700; min-height: 44px;
+}
+.icon-option img { width: 64px; height: 64px; border-radius: 15px; display: block; box-shadow: 0 3px 8px rgba(var(--shadow-rgb), 0.18); }
+.icon-option[aria-checked='true'] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
